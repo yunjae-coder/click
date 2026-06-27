@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>click!</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#0d0d0d;
+    color:#00ffff;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    height:100vh;
+}
+
+.container{
+    text-align:center;
+    width:100%;
+}
+
+/* 타이머 */
+#timer{
+    font-size:24px;
+    margin-bottom:100px;
+
+    text-shadow:
+        0 0 10px #00ffff,
+        0 0 20px #00ffff;
+}
+
+/* 점수 / 카운트다운 숫자 */
+#score{
+    font-size:120px;
+    font-weight:bold;
+
+    margin-bottom:100px;
+
+    text-shadow:
+        0 0 15px #00ffff,
+        0 0 35px #00ffff;
+}
+
+/* 메인 버튼 */
+#mainBtn{
+    width:250px;
+    height:70px;
+
+    background:transparent;
+    color:#00ffff;
+
+    border:2px solid #00ffff;
+    border-radius:15px;
+
+    font-size:24px;
+    cursor:pointer;
+
+    box-shadow:0 0 15px #00ffff;
+
+    transition:0.1s;
+}
+
+#mainBtn:hover,
+#saveBtn:hover,
+#retryBtn:hover{
+    background:#00ffff;
+    color:black;
+
+    box-shadow:
+        0 0 20px #00ffff,
+        0 0 40px #00ffff;
+}
+
+#mainBtn:active,
+#saveBtn:active,
+#retryBtn:active{
+    transform:scale(0.92);
+
+    box-shadow:
+        0 0 5px #00ffff,
+        0 0 15px #00ffff;
+}
+
+/* 종료 버튼 */
+#endButtons{
+    display:none;
+    justify-content:center;
+    gap:20px;
+}
+
+#saveBtn,
+#retryBtn{
+    width:150px;
+    height:70px;
+
+    background:transparent;
+    color:#00ffff;
+
+    border:2px solid #00ffff;
+    border-radius:15px;
+
+    font-size:20px;
+    cursor:pointer;
+
+    box-shadow:0 0 15px #00ffff;
+
+    transition:0.1s;
+}
+
+/* 토글 */
+.toggleBox{
+    margin-top:30px;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:15px;
+
+    font-size:18px;
+}
+
+.switch{
+    position:relative;
+    width:60px;
+    height:30px;
+}
+
+.switch input{
+    opacity:0;
+    width:0;
+    height:0;
+}
+
+/* 토글 배경 */
+.slider{
+    position:absolute;
+    inset:0;
+
+    cursor:pointer;
+
+    background:#111;
+
+    border:2px solid #00ffff;
+    border-radius:30px;
+
+    box-shadow:
+        0 0 10px #00ffff,
+        inset 0 0 8px rgba(0,255,255,.3);
+
+    transition:.3s;
+}
+
+/* OFF 상태 원 (비어 있음) */
+.slider::before{
+    content:"";
+
+    position:absolute;
+
+    width:22px;
+    height:22px;
+
+    left:3px;
+    top:50%;
+
+    /* 세로 중앙 정렬 */
+    transform:translateY(-50%);
+
+    background:transparent;
+
+    border:2px solid #00ffff;
+    border-radius:50%;
+
+    box-shadow:
+        0 0 10px #00ffff,
+        0 0 20px rgba(0,255,255,.5);
+
+    transition:.3s;
+}
+
+/* ON 상태 */
+.switch input:checked + .slider::before{
+    transform:translate(28px,-50%);
+
+    /* 활성화 시에만 채움 */
+    background:#00ffff;
+
+    box-shadow:
+        0 0 10px #00ffff,
+        0 0 20px #00ffff,
+        0 0 35px #00ffff;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div id="timer">0.0</div>
+
+    <div id="score">0</div>
+
+    <button id="mainBtn">시작하기</button>
+
+    <div id="endButtons">
+        <button id="saveBtn">기록 저장</button>
+        <button id="retryBtn">다시 시작</button>
+    </div>
+
+    <div class="toggleBox">
+        <span>카운트다운</span>
+
+        <label class="switch">
+            <input type="checkbox" id="countdown" checked>
+            <span class="slider"></span>
+        </label>
+    </div>
+
+</div>
+
+<script>
+
+const timerText = document.getElementById("timer");
+const scoreText = document.getElementById("score");
+
+const mainBtn = document.getElementById("mainBtn");
+
+const countdownToggle = document.getElementById("countdown");
+
+const endButtons = document.getElementById("endButtons");
+const saveBtn = document.getElementById("saveBtn");
+const retryBtn = document.getElementById("retryBtn");
+
+let score = 0;
+let timeLeft = 0;
+
+let gameState = "ready";
+// ready, playing, ended
+
+mainBtn.addEventListener("click", () => {
+
+    if(gameState === "ready"){
+        startGame();
+    }
+
+    else if(gameState === "playing"){
+        score++;
+        scoreText.textContent = score;
+    }
+
+});
+
+retryBtn.addEventListener("click", resetGame);
+
+saveBtn.addEventListener("click", () => {
+    alert("기록 저장 기능은 추후 구현 예정");
+});
+
+function startGame(){
+
+    countdownToggle.disabled = true;
+
+    if(countdownToggle.checked){
+        startCountdown();
+    }
+    else{
+        beginPlay();
+    }
+
+}
+
+function startCountdown(){
+
+    let count = 3;
+
+    scoreText.textContent = count;
+
+    mainBtn.disabled = true;
+
+    let cd = setInterval(() => {
+
+        count--;
+
+        if(count > 0){
+            scoreText.textContent = count;
+        }
+        else{
+
+            clearInterval(cd);
+
+            scoreText.textContent = 0;
+
+            mainBtn.disabled = false;
+
+            beginPlay();
+        }
+
+    },1000);
+
+}
+
+function beginPlay(){
+
+    gameState = "playing";
+
+    score = 0;
+    timeLeft = 10.0;
+
+    scoreText.textContent = score;
+    timerText.textContent = timeLeft.toFixed(1);
+
+    mainBtn.textContent = "클릭!";
+
+    let timer = setInterval(() => {
+
+        timeLeft -= 0.1;
+
+        timerText.textContent =
+            Math.max(timeLeft,0).toFixed(1);
+
+        if(timeLeft <= 0){
+
+            clearInterval(timer);
+
+            gameState = "ended";
+
+            timerText.textContent = "0.0";
+
+            mainBtn.style.display = "none";
+
+            endButtons.style.display = "flex";
+        }
+
+    },100);
+
+}
+
+function resetGame(){
+
+    score = 0;
+    timeLeft = 0;
+
+    scoreText.textContent = 0;
+    timerText.textContent = "0.0";
+
+    mainBtn.style.display = "inline-block";
+    mainBtn.textContent = "시작하기";
+
+    endButtons.style.display = "none";
+
+    countdownToggle.disabled = false;
+
+    gameState = "ready";
+}
+
+</script>
+
+</body>
+</html>
